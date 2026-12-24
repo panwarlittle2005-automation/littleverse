@@ -1,52 +1,91 @@
-import {DatabaseSync} from 'node:sqlite'
-import {readFileSync,mkdirSync} from 'node:fs'
-import {resolve} from 'node:path'
-import seed,{rooms,profile} from './seed'
-import {roomKeys,type Content,type Entry,type Profile} from './model'
-let instance:DatabaseSync
-export function db(){
- if(instance)return instance
- const root=resolve(process.env.LITTLEVERSE_DATA||'data')
- mkdirSync(root,{recursive:true,mode:0o700})
- instance=new DatabaseSync(resolve(root,'littleverse.db'))
- instance.exec('PRAGMA busy_timeout=4000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;')
- instance.exec(readFileSync(resolve('migrations/001.sql'),'utf8'))
- transaction(()=>{
-  if(!instance.prepare('SELECT 1 FROM profile').get()){
-   instance.prepare('INSERT INTO profile(id,fields) VALUES(1,?)').run(JSON.stringify(profile))
-   for(const r of rooms)instance.prepare('INSERT INTO rooms(slug,fields,visible) VALUES(?,?,1)').run(r.slug,JSON.stringify(r))
-   for(const e of seed)writeEntry(e)
+import { DatabaseSync } from 'node:sqlite'
+import { readFileSync, mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import seed, { rooms, profile } from './seed'
+import { roomKeys, type Content, type Entry, type Profile } from './model'
+let instance: DatabaseSync
+export function db() {
+  if (instance) return instance
+  const root = resolve(process.env.LITTLEVERSE_DATA || 'data')
+  mkdirSync(root, { recursive: true, mode: 0o700 })
+  instance = new DatabaseSync(resolve(root, 'littleverse.db'))
+  instance.exec('PRAGMA busy_timeout=4000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;')
+  instance.exec(readFileSync(resolve('migrations/001.sql'), 'utf8'))
+  transaction(() => {
+    if (!instance.prepare('SELECT 1 FROM profile').get()) {
+      instance.prepare('INSERT INTO profile(id,fields) VALUES(1,?)').run(JSON.stringify(profile))
+      for (const r of rooms)
+        instance
+          .prepare('INSERT INTO rooms(slug,fields,visible) VALUES(?,?,1)')
+          .run(r.slug, JSON.stringify(r))
+      for (const e of seed) writeEntry(e)
+    }
+  })
+  return instance
+}
+export function transaction(action: () => void) {
+  const conn = db()
+  conn.exec('BEGIN IMMEDIATE')
+  try {
+    action()
+    conn.exec('COMMIT')
+  } catch (err) {
+    conn.exec('ROLLBACK')
+    throw err
   }
- })
- return instance
 }
-export function transaction(action:()=>void){
- const conn=db()
- conn.exec('BEGIN IMMEDIATE')
- try{action();conn.exec('COMMIT')}catch(err){conn.exec('ROLLBACK');throw err}
+export function writeEntry(e: Entry) {
+  const conn = db()
+  conn
+    .prepare(
+      'INSERT INTO entries(id,room,slug,position,published,fields) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET room=excluded.room,slug=excluded.slug,position=excluded.position,published=excluded.published,fields=excluded.fields,updated=CURRENT_TIMESTAMP'
+    )
+    .run(e.id, e.room, e.slug, e.position, +e.published, JSON.stringify(e))
+  conn.prepare('DELETE FROM attachments WHERE entry=?').run(e.id)
+  for (const id of e.media) conn.prepare('INSERT INTO attachments VALUES(?,?)').run(e.id, id)
 }
-export function writeEntry(e:Entry){
- const conn=db()
- conn.prepare('INSERT INTO entries(id,room,slug,position,published,fields) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET room=excluded.room,slug=excluded.slug,position=excluded.position,published=excluded.published,fields=excluded.fields,updated=CURRENT_TIMESTAMP').run(e.id,e.room,e.slug,e.position,+e.published,JSON.stringify(e))
- conn.prepare('DELETE FROM attachments WHERE entry=?').run(e.id)
- for(const id of e.media)conn.prepare('INSERT INTO attachments VALUES(?,?)').run(e.id,id)
+export function readProfile(): Profile {
+  return JSON.parse(String(db().prepare('SELECT fields FROM profile').get()!.fields))
 }
-export function readProfile():Profile{return JSON.parse(String(db().prepare('SELECT fields FROM profile').get()!.fields))}
-export function content(owner=false):Content{
- const conn=db()
- return {
-  profile:readProfile(),
-  rooms:conn.prepare('SELECT fields FROM rooms'+(owner?'':' WHERE visible=1')).all().map(r=>JSON.parse(String(r.fields))).sort((a,b)=>roomKeys.indexOf(a.slug)-roomKeys.indexOf(b.slug)),
-  entries:conn.prepare('SELECT fields,updated FROM '+(owner?'entries':'public_entries')+' ORDER BY position,updated,id').all().map(r=>({...JSON.parse(String(r.fields)),updated:r.updated}))
- }
+export function content(owner = false): Content {
+  const conn = db()
+  return {
+    profile: readProfile(),
+    rooms: conn
+      .prepare('SELECT fields FROM rooms' + (owner ? '' : ' WHERE visible=1'))
+      .all()
+      .map((r) => JSON.parse(String(r.fields)))
+      .sort((a, b) => roomKeys.indexOf(a.slug) - roomKeys.indexOf(b.slug)),
+    entries: conn
+      .prepare(
+        'SELECT fields,updated FROM ' +
+          (owner ? 'entries' : 'public_entries') +
+          ' ORDER BY position,updated,id'
+      )
+      .all()
+      .map((r) => ({ ...JSON.parse(String(r.fields)), updated: r.updated })),
+  }
 }
-export function fileAllowed(id:string){
- const p=readProfile()
- return p.photo===id||p.cv===id||!!db().prepare('SELECT 1 FROM attachments a JOIN public_entries e ON e.id=a.entry WHERE a.media=?').get(id)
+export function fileAllowed(id: string) {
+  const p = readProfile()
+  return (
+    p.photo === id ||
+    p.cv === id ||
+    !!db()
+      .prepare('SELECT 1 FROM attachments a JOIN public_entries e ON e.id=a.entry WHERE a.media=?')
+      .get(id)
+  )
 }
-export function overview(){
- const conn=db()
- return {...content(true),media:conn.prepare('SELECT id,name,mime,created FROM media ORDER BY created DESC').all(),
-  messages:conn.prepare('SELECT * FROM enquiries ORDER BY created DESC').all(),
-  stats:conn.prepare('SELECT event,subject,device,count(*) as total,round(avg(value)) as mean FROM events GROUP BY event,subject,device ORDER BY total DESC').all()}
+export function overview() {
+  const conn = db()
+  return {
+    ...content(true),
+    media: conn.prepare('SELECT id,name,mime,created FROM media ORDER BY created DESC').all(),
+    messages: conn.prepare('SELECT * FROM enquiries ORDER BY created DESC').all(),
+    stats: conn
+      .prepare(
+        'SELECT event,subject,device,count(*) as total,round(avg(value)) as mean FROM events GROUP BY event,subject,device ORDER BY total DESC'
+      )
+      .all(),
+  }
 }
