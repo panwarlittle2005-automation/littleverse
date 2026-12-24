@@ -15,7 +15,7 @@ export interface Hooks {
 }
 export const axis=(index:number)=>({x:Math.sin(index*Math.PI/4),z:-Math.cos(index*Math.PI/4)})
 export function locate(x:number,z:number):Place{
- for(let i=0;i<8;i++){const n=axis(i);if(n.x*x+n.z*z>13.35)return roomKeys[i]}
+ for(let i=0;i<8;i++){const n=axis(i);if(n.x*x+n.z*z>13.35&&Math.abs(n.z*x-n.x*z)<6.1)return roomKeys[i]}
  return 'universe'
 }
 export function walkable(x:number,z:number,enabled:Room[]){

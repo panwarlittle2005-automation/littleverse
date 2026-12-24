@@ -1,0 +1,33 @@
+name: Verify and release LittleVerse
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+      - run: npm test
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.PUBLISH_ENABLED == 'true'
+    needs: verify
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger approved deployment
+        env:
+          DEPLOY_HOOK: ${{ secrets.DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --proto '=https' --request POST "$DEPLOY_HOOK"
