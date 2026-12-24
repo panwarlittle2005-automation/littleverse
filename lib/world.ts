@@ -28,7 +28,7 @@ export function walkable(x:number,z:number,enabled:Room[]){
   if(d>12.55&&d<=16.25&&u<2.02)return true
   if(d>16.25&&d<30.45&&u<5.7){
    if(d>27.25&&u<2.35)return false
-   if(u>4.1&&[18.8,22.5,26.2].some(center=>Math.abs(d-center)<1.58))return false
+   if((u>3.6&&d>20)||(d>22&&d<26.7&&u>2.02))return false
    return true
   }
  }
