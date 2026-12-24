@@ -55,16 +55,17 @@ export function headquarters(scene:T.Scene,data:Content,quality:Settings['qualit
   const ring=mesh(sphere,new T.TorusGeometry(2.11+i*.1,.005,4,120),basic('#a8dbff',undefined,.55))
   ring.rotation.set(1.38,i*.23,i*.61)
  }
- const logo=label(rig,data.profile.site,0,3.13,2.14,4.43,.965,white,'#071321ec',58)
+ const labelsRig=group(rig)
+ const logo=label(labelsRig,data.profile.site,0,3.13,2.14,3.43,.76,white,'#071321db',58)
  target(logo,{name:'World map',map:true})
  const labels:[string,Room][]=[['Business','projects'],['Cybersecurity','grc'],['Risk','certifications'],['Artificial intelligence','innovation'],['Leadership','journey'],['Innovation','skills']]
  labels.forEach(([title,room],i)=>{
   if(!data.rooms.find(r=>r.slug===room))return
-  const angle=i*tau/6+.46,x=Math.sin(angle)*2.75,z=Math.cos(angle)*2.75,y=3.35+Math.cos(i*Math.PI)*1.18
-  const holder=group(rig,x,y,z)
+  const angle=i*tau/6,x=Math.cos(angle)*2.92,z=.87+Math.sin(angle)*.13,y=3.17+Math.sin(angle)*1.65
+  const holder=group(labelsRig,x,y,z)
   const node=label(holder,title,0,0,0,Math.max(1.35,title.length*.118+.25),.36,'#ceeeff','#0c213bee',48)
   target(node,{name:title,room})
-  line(rig,[new T.Vector3(x*.55,3.3,z*.55),new T.Vector3(x,y,z)],'#99dcff')
+  line(labelsRig,[new T.Vector3(x*.59,3.23,z*2),new T.Vector3(x,y,z)],'#99dcff')
   glow(holder,haze,'#7ecdff',0,-.19,0,.35,.35)
   holder.userData.billboard=true
  })
@@ -214,7 +215,9 @@ export function headquarters(scene:T.Scene,data:Content,quality:Settings['qualit
  }
  function update(camera:T.Camera,t:number,dt:number,reduced:boolean,force=false){
   if(!reduced){sphere.rotation.y=t*.1;sphere.rotation.z=Math.sin(t*.23)*.19}
-  for(const obj of rig.children)if(obj.userData.billboard)obj.quaternion.copy(camera.quaternion)
+  labelsRig.rotation.y=Math.atan2(camera.position.x,camera.position.z)
+  labelsRig.visible=Math.hypot(camera.position.x,camera.position.z)>3.2
+  for(const obj of labelsRig.children)if(obj.userData.billboard)obj.quaternion.copy(labelsRig.quaternion).invert().multiply(camera.quaternion)
   for(const door of doors){
    const loc=door.root.worldToLocal(camera.position.clone())
    const inside=-loc.z>11.3&&Math.abs(loc.x)<6

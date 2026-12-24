@@ -68,7 +68,8 @@ async function notify(topic:string){
 export async function POST(req:NextRequest){
  const path=action(req),conn=db()
  const origin=req.headers.get('origin')
- if(!origin||req.headers.get('sec-fetch-site')==='cross-site'||(process.env.PUBLIC_ORIGIN?origin!==process.env.PUBLIC_ORIGIN:new URL(origin).host!==req.headers.get('host'))||req.headers.get('x-lv')!=='1')return fail('Request origin denied',403)
+ const approved=process.env.PUBLIC_ORIGIN?origin===process.env.PUBLIC_ORIGIN:!!origin&&URL.canParse(origin)&&(new URL(origin).host===req.headers.get('host')||origin==='https://'+process.env.CODEX_PREVIEW_HOST)
+ if(!approved||!origin||req.headers.get('sec-fetch-site')==='cross-site'||req.headers.get('x-lv')!=='1')return fail('Request origin denied',403)
  const slow=()=>fail('Too many requests. Please try again later.',429)
  try{
   if(path==='upload'){

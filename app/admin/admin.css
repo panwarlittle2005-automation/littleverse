@@ -1,0 +1,20 @@
+.admin{min-height:100dvh;padding:42px max(var(--gap),calc((100vw - 1060px)/2)) 120px;overflow-wrap:anywhere}
+.admin header,.adminRow,.toolbar,.tools,.admin nav{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.admin.sign{display:grid;place-items:center;padding:26px}.sign form{width:min(100%,420px)}
+.admin nav,.toolbar,.tools{justify-content:flex-start;flex-wrap:wrap}
+.admin nav{margin:52px 0 30px;gap:10px}
+.admin nav button,.tools button{color:#bac6d3;background:#ffffff09;padding:10px 15px;border-radius:8px;font-size:14px}
+.admin nav button[aria-current=true],.tools button:hover{color:white;background:#32506b}
+.toolbar{margin:26px 0}.toolbar :is(input,select){flex:1;min-width:160px}
+.adminRow{border-bottom:1px solid var(--line);padding:20px 0}.adminRow>div:first-child,.adminRow a{flex:1}
+.adminRow button{padding:8px}.adminRow h3{font-size:19px;margin:6px 0}.adminRow img{width:65px;height:60px;object-fit:cover;border-radius:9px}
+.admin .fields{gap:24px}.admin label::first-letter{text-transform:uppercase}
+.admin .check{display:flex;align-items:center;gap:12px;padding:6px 0}
+.admin .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.admin fieldset,.block,.drop{border:1px solid var(--line);border-radius:16px;padding:24px;min-width:0;margin:14px 0}
+.block p{white-space:pre-wrap}
+.admin input[type=color]{height:50px;padding:5px}
+.admin .notice{position:fixed;bottom:25px;right:5vw;z-index:5;max-width:85vw;padding:18px 24px;background:#d6eeff;color:#0a1219;border-radius:18px;cursor:pointer}
+.tools{gap:6px;margin-bottom:12px}.tools button{font-size:13px;padding:8px 10px}
+.drop{border-style:dashed;justify-items:center;padding:36px;gap:18px;cursor:pointer}
+@media(max-width:650px){.admin .split{grid-template-columns:1fr}.adminRow{gap:6px}.adminRow h3{font-size:16px}.admin .micro{font-size:9px}.admin .block{padding:14px}}
