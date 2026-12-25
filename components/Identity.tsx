@@ -303,15 +303,15 @@ export function Collection({
   if (!r) return null
   return (
     <section className="collection" id={room}>
-      <span className="micro">{room === 'about' ? p.name : room === 'contact' ? 'Contact' : room}</span>
+      <span className="micro collectionLabel">
+        <i style={{ backgroundColor: r.accent }} />
+        {room === 'about' ? p.name : room === 'contact' ? 'Contact' : room}
+      </span>
       <h2>{r.name}</h2>
       <p>{r.intro}</p>
       {room === 'about' && (
         <>
-          <div className="row">
-            {p.photo && <img className="portrait" src={fileUrl(p.photo)} alt={p.name} />}
-            <CV />
-          </div>
+          <CV />
           <p>{p.summary}</p>
         </>
       )}
@@ -382,14 +382,13 @@ export function ProfileView({
                 through the contact form.
               </p>
               <p>
-                Navigation, sound, intro, motion and graphics preferences stay in this browser. An
-                essential cookie keeps the owner signed in. Short-lived rate limits protect the forms
-                from abuse.
+                Motion and analytics preferences stay in this browser. An essential cookie keeps the
+                owner signed in. Short-lived rate limits protect the forms from abuse.
               </p>
               <p>
-                Optional usage statistics are off by default. If enabled, they count visits, rooms,
-                project and credential views, CV requests, rendering failures and time spent by device
-                class. They include no visitor identifiers. You can turn them off at any time.
+                Optional usage statistics are off by default. If enabled, they count visits, section
+                views, project and credential views, CV requests and time spent by device class. They
+                include no visitor identifiers. You can turn them off at any time.
               </p>
               <button className="pill glass" onClick={settings}>
                 Privacy settings
@@ -435,11 +434,6 @@ export function ProfileView({
           </div>
         </>
       )}
-      <footer>
-        <a href="/">© {p.name}</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/universe">Enter universe ↗</a>
-      </footer>
     </main>
   )
 }

@@ -43,6 +43,7 @@ export const person = z.object({
   summary: z.string().max(2500),
   location: label,
   photo: file.or(z.literal('')),
+  aboutPhoto: file.or(z.literal('')),
   cv: file.or(z.literal('')),
   email: z.email().or(z.literal('')),
   linkedin: link.or(z.literal('')),
@@ -68,16 +69,7 @@ export const enquiry = z.object({
   website: z.literal(''),
 })
 export const event = z.object({
-  event: z.enum([
-    'Visit',
-    'Room',
-    'Project',
-    'Credential',
-    'CV',
-    'Profile',
-    'Duration',
-    '3D unavailable',
-  ]),
+  event: z.enum(['Visit', 'Section', 'Project', 'Credential', 'CV', 'Profile', 'Duration']),
   subject: z.string().max(100),
   device: z.enum(['Mobile', 'Desktop']),
   value: z.number().int().min(0).max(86400),

@@ -1,26 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { blank, roomKeys } from '../lib/model'
-import { walkable, axis, locate } from '../lib/world'
+import { blank } from '../lib/model'
 const headers = { origin: 'http://127.0.0.1:3100', 'x-lv': '1' }
 const password = process.env.LV_TEST_PASSWORD
-test('all rooms have an open route, solid walls and room detection', () => {
-  for (let i = 0; i < 8; i++) {
-    const n = axis(i),
-      keys = [...roomKeys]
-    for (let d = 3; d < 26; d += 0.18) expect(walkable(n.x * d, n.z * d, keys)).toBeTruthy()
-    expect(walkable(n.x * 31, n.z * 31, keys)).toBeFalsy()
-    expect(walkable(n.x * 14 + n.z * 3, n.z * 14 - n.x * 3, keys)).toBeFalsy()
-    expect(
-      walkable(
-        n.x * 14,
-        n.z * 14,
-        keys.filter((k) => k !== keys[i])
-      )
-    ).toBeFalsy()
-    expect(locate(n.x * 19, n.z * 19)).toBe(keys[i])
-  }
-  expect(walkable(0, 0, [...roomKeys])).toBeFalsy()
-})
 test('unauthorised reads, writes and cross-site form posts are rejected', async ({ request }) => {
   expect((await request.get('/api/admin')).status()).toBe(401)
   expect((await request.post('/api/save', { headers, data: {} })).status()).toBe(401)
@@ -78,11 +59,11 @@ test('a private draft and PDF only become accessible upon publication', async ({
   expect((await request.get('/api/admin')).status()).toBe(401)
   await publicAPI.dispose()
 })
-test('the owner can edit, preview, publish and delete an exhibit', async ({ page }) => {
+test('the owner can edit, preview, publish and delete an entry', async ({ page }) => {
   await page.goto('/admin')
   await page.getByLabel('Password').fill(password!)
   await page.getByText('Sign in', { exact: true }).click()
-  await page.getByText('New exhibit').click()
+  await page.getByText('New entry').click()
   await page.getByLabel('Title', { exact: true }).fill('Owner lab sample')
   await page.getByLabel('Summary', { exact: true }).fill('Example made for the automated test')
   await page.getByText('Preview', { exact: true }).click()
@@ -125,7 +106,46 @@ test('CRM handoff and risk simulation are interactive', async ({ page }) => {
   await page.getByLabel('Likelihood 1, impact 1').click()
   await expect(page.locator('.demo')).toContainText('Low risk')
 })
-test('mobile menu, FAQ, entrance and map', async ({ browser }) => {
+test('animated greeting, portraits, replay, and downloadable CV', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  await page.goto('/')
+  await expect(page.locator('.introCover')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Little Panwar', level: 1 })).toBeVisible()
+  await expect(page.locator('.figure img')).toHaveJSProperty('complete', true)
+  expect(
+    await page.locator('.figure img').evaluate((im: HTMLImageElement) => im.naturalWidth)
+  ).toBeGreaterThan(500)
+  await page.getByRole('link', { name: 'About', exact: true }).click()
+  await expect(page.locator('#about')).toBeInViewport()
+  await expect(page.locator('.print img')).toHaveJSProperty('complete', true)
+  await page.getByText('Replay intro').click()
+  await expect(page.locator('.introCard')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.introCover')).toHaveCount(0)
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download CV' }).click()
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/i)
+  expect(errors).toEqual([])
+})
+test('homepage sections, expandable experience, CRM and older links', async ({ page }) => {
+  await page.goto('/#home')
+  await expect(page.locator('.opening')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Experience', exact: true }).click()
+  const trustee = page.getByRole('button', { name: /Student Trustee/ })
+  await trustee.click()
+  await expect(trustee).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.expanded .careerBody')).toContainText('oversight')
+  await page.getByRole('link', { name: 'Work', exact: true }).click()
+  await expect(page.locator('.project')).toBeInViewport()
+  await page.locator('.project').click()
+  await expect(page).toHaveURL(/projects\/workspace-crm$/)
+  await expect(page.getByText('Classify enquiry')).toBeVisible()
+  await page.goto('/universe')
+  await expect(page).toHaveURL(headers.origin + '/')
+  await expect(page.locator('canvas')).toHaveCount(0)
+})
+test('mobile navigation, search, preferences and reduced motion', async ({ browser }) => {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -134,62 +154,54 @@ test('mobile menu, FAQ, entrance and map', async ({ browser }) => {
   })
   await page.goto(headers.origin)
   await expect(page.locator('.still')).toBeVisible()
+  await expect(page.locator('.introCover')).toHaveCount(0)
+  await expect(page.locator('.heroText a')).toBeInViewport()
   await page.getByRole('button', { name: 'Menu' }).tap()
-  await page.getByText('Search the guide').tap()
+  await page.locator('.navLinks').getByText('Work', { exact: true }).tap()
+  await expect(page.locator('#projects')).toBeInViewport()
+  await page.locator('.mast').getByText('Let’s talk').tap()
+  await expect(page.locator('#contact')).toBeInViewport()
+  await page.getByRole('button', { name: 'Search', exact: true }).tap()
   await page.getByLabel('Ask the guide').fill('CRM')
   await expect(page.locator('.result').first()).toContainText('Workspace CRM')
   await page.getByLabel('Close', { exact: true }).tap()
-  await page.locator('.maplink').tap()
-  await expect(page.locator('dialog .linkRow')).toHaveCount(9)
-  await page.locator('.linkRow').filter({ hasText: 'Project Laboratory' }).tap()
-  await expect(page.locator('.stick')).toBeVisible()
-  await page.getByText('View exhibits', { exact: true }).tap()
-  await expect(page.locator('dialog')).toContainText('Workspace CRM')
+  await page.getByText('Preferences', { exact: true }).tap()
+  await page.locator('dialog select').selectOption('off')
+  await page.getByLabel('Close', { exact: true }).tap()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(headers.origin)
+  await expect(page.locator('.still')).toBeVisible()
   await page.close()
 })
-test('browser without WebGL offers a direct profile link', async ({ page }) => {
-  await page.addInitScript(() => {
-    const get = HTMLCanvasElement.prototype.getContext
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
-      return args[0] === 'webgl2' ? null : Reflect.apply(get, this, args)
-    } as typeof get
-  })
-  await page.goto('/universe')
-  await expect(page.locator('dialog')).toContainText('Explore in profile mode')
-  await page.locator('dialog').getByText('Quick profile').click()
-  await expect(page.locator('h1')).toHaveText('Little Panwar')
-})
-test('enter, skip, walk through doors, drag the camera and teleport to each room', async ({ page }) => {
-  test.setTimeout(165000)
-  await page.setViewportSize({ width: 760, height: 514 })
+test('headline and contact actions fit the viewport', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await page.getByText('Enter universe').click()
-  await page.getByText('Skip intro').click()
-  await expect(page.locator('.hud')).toContainText('Central Atrium')
-  await page.keyboard.down('s')
-  await expect(page).toHaveURL(/journey$/, { timeout: 35000 })
-  await page.keyboard.up('s')
-  await page.keyboard.down('w')
-  await expect(page).toHaveURL(/universe$/, { timeout: 35000 })
-  await page.keyboard.up('w')
-  const before = await page.locator('.world canvas').screenshot()
-  await page.mouse.move(220, 220)
-  await page.mouse.down()
-  await page.mouse.move(520, 290, { steps: 3 })
-  await page.mouse.up()
-  await page.waitForTimeout(500)
-  expect((await page.locator('.world canvas').screenshot()).equals(before)).toBeFalsy()
-  for (const key of roomKeys) {
-    await page.keyboard.press('m')
-    await page.locator('dialog .diagram button').nth(roomKeys.indexOf(key)).click()
-    await expect(page).toHaveURL(new RegExp('/' + key + '$'))
-    await expect(page.locator('.hud')).toBeVisible()
-    if (key === 'projects') {
-      await page.locator('.world canvas').click({ position: { x: 150, y: 230 } })
-      await expect(page.locator('dialog')).toContainText('Workspace CRM')
-      await page.keyboard.press('Escape')
-    }
+  for (const [width, height] of [
+    [320, 600],
+    [375, 667],
+    [390, 844],
+    [430, 930],
+    [580, 840],
+    [650, 780],
+    [768, 1024],
+    [1024, 768],
+    [1366, 768],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForFunction(() => document.fonts.status === 'loaded')
+    await page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+    )
+    const fits = await page.evaluate(() => {
+      const targets = ['.typeframe h1', '.heroText a', '.headerEnd .pill', '.sticker']
+      return targets.filter((selector) => {
+        const r = document.querySelector(selector)!.getBoundingClientRect()
+        return r.x < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1
+      })
+    })
+    expect(fits, 'Bounds at width ' + width).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
-  await page.keyboard.press('m')
-  await expect(page.locator('dialog')).toContainText('8 / 8 rooms visited')
 })

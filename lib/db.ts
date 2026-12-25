@@ -12,7 +12,48 @@ export function db() {
   instance.exec('PRAGMA busy_timeout=4000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;')
   instance.exec(readFileSync(resolve('migrations/001.sql'), 'utf8'))
   transaction(() => {
-    if (!instance.prepare('SELECT 1 FROM profile').get()) {
+    const stored = instance.prepare('SELECT fields FROM profile').get()
+    const previous = stored ? JSON.parse(String(stored.fields)) : null
+    // A one-time content transition. Leave custom profile data, visibility, and uploads intact.
+    if (!previous || !('aboutPhoto' in previous)) {
+      for (const [filename, title] of [
+        ['outdoors.webp', 'Outdoor portrait'],
+        ['selfie.webp', 'Mirror selfie'],
+      ]) {
+        instance
+          .prepare("INSERT OR IGNORE INTO media(id,name,mime,contents) VALUES(?,?,'image/webp',?)")
+          .run(filename, title, readFileSync(resolve('assets', filename)))
+      }
+      if (previous) {
+        previous.photo ||= profile.photo
+        previous.aboutPhoto = profile.aboutPhoto
+        if (
+          previous.welcome ===
+          'Welcome to LittleVerse. Explore the intersection of business, technology, risk and intelligence.'
+        )
+          previous.welcome = profile.welcome
+        instance.prepare('UPDATE profile SET fields=? WHERE id=1').run(JSON.stringify(previous))
+        const defaults = [
+          'Project Laboratory',
+          'AI & Automation Lab',
+          'Skills Universe',
+          'Executive Lounge',
+          'Career Gallery',
+          'Credential Vault',
+          'GRC Intelligence Centre',
+          'Identity Gallery',
+        ]
+        for (const r of rooms) {
+          const row = instance.prepare('SELECT fields FROM rooms WHERE slug=?').get(r.slug)
+          if (!row) continue
+          const old = JSON.parse(String(row.fields))
+          if (defaults.includes(old.name)) old.name = r.name
+          if (old.intro === 'The person behind LittleVerse.') old.intro = r.intro
+          instance.prepare('UPDATE rooms SET fields=? WHERE slug=?').run(JSON.stringify(old), r.slug)
+        }
+      }
+    }
+    if (!previous) {
       instance.prepare('INSERT INTO profile(id,fields) VALUES(1,?)').run(JSON.stringify(profile))
       for (const r of rooms)
         instance
@@ -70,6 +111,7 @@ export function fileAllowed(id: string) {
   const p = readProfile()
   return (
     p.photo === id ||
+    p.aboutPhoto === id ||
     p.cv === id ||
     !!db()
       .prepare('SELECT 1 FROM attachments a JOIN public_entries e ON e.id=a.entry WHERE a.media=?')

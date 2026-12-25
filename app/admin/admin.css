@@ -33,8 +33,8 @@
 }
 .admin nav button,
 .tools button {
-  color: #bac6d3;
-  background: #ffffff09;
+  color: #171815;
+  background: #e7e5dc;
   padding: 10px 15px;
   border-radius: 8px;
   font-size: 14px;
@@ -42,7 +42,7 @@
 .admin nav button[aria-current='true'],
 .tools button:hover {
   color: white;
-  background: #32506b;
+  background: #141411;
 }
 .toolbar {
   margin: 26px 0;

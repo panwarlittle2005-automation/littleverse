@@ -17,7 +17,7 @@ export default defineConfig({
     launchOptions: {
       executablePath:
         !process.env.CI && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined,
-      args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'],
+      args: ['--disable-webgl'],
     },
   },
   webServer: {

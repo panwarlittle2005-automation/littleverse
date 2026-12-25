@@ -9,7 +9,6 @@ export const roomKeys = [
   'about',
 ] as const
 export type Room = (typeof roomKeys)[number]
-export type Place = Room | 'universe'
 export interface Hall {
   slug: Room
   name: string
@@ -44,6 +43,7 @@ export interface Profile {
   summary: string
   location: string
   photo: string
+  aboutPhoto: string
   cv: string
   email: string
   linkedin: string

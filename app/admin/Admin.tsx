@@ -34,12 +34,12 @@ type Save = (path: string, body: unknown) => Promise<boolean>
 const labels: Partial<Record<keyof Profile, string>> = {
   name: 'Full name',
   cv: 'CV',
-  site: 'Universe name',
+  site: 'Site name',
   tagline: 'Disciplines (separate with ·)',
   linkedin: 'LinkedIn URL',
   github: 'GitHub URL',
   email: 'Public email',
-  welcome: 'Welcome message',
+  welcome: 'Homepage introduction',
   headline: 'Professional headline',
 }
 function Field({
@@ -104,15 +104,15 @@ function Person({ data, save }: { data: Backend; save: Save }) {
           area={['summary', 'availability'].includes(k)}
         />
       ))}
-      {(['photo', 'cv'] as const).map((k) => (
+      {(['photo', 'aboutPhoto', 'cv'] as const).map((k) => (
         <label key={k}>
-          {k === 'photo' ? 'Photograph' : 'CV document'}
+          {k === 'photo' ? 'Homepage portrait' : k === 'aboutPhoto' ? 'About portrait' : 'CV document'}
           <select value={p[k]} onChange={(e) => set({ ...p, [k]: e.target.value })}>
             <option value="">
               {k === 'cv' ? 'Generate automatically from profile' : 'No photograph'}
             </option>
             {data.media
-              .filter((m) => m.id.endsWith(k === 'photo' ? '.webp' : '.pdf'))
+              .filter((m) => m.id.endsWith(k === 'cv' ? '.pdf' : '.webp'))
               .map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -183,7 +183,7 @@ function ExhibitForm({
     <>
       <div className="row">
         <button onClick={close} className="textlink">
-          ← Exhibits
+          ← Entries
         </button>
         <button type="button" className="pill glass" onClick={() => see(true)}>
           Preview
@@ -203,7 +203,7 @@ function ExhibitForm({
       >
         <div className="split">
           <label>
-            Room
+            Section
             <select value={e.room} onChange={(a) => patch({ room: a.target.value as Room })}>
               {data.rooms.map((r) => (
                 <option key={r.slug} value={r.slug}>
@@ -393,7 +393,7 @@ function RoomSettings({ r, save }: { r: Hall; save: Save }) {
       }}
     >
       <div className="micro">/{r.slug}</div>
-      <Field label="Room name" value={room.name} change={(name) => set({ ...room, name })} />
+      <Field label="Section name" value={room.name} change={(name) => set({ ...room, name })} />
       <Field label="Introduction" value={room.intro} area change={(intro) => set({ ...room, intro })} />
       <label>
         Accent colour
@@ -409,9 +409,9 @@ function RoomSettings({ r, save }: { r: Hall; save: Save }) {
           checked={room.visible}
           onChange={(e) => set({ ...room, visible: e.target.checked })}
         />
-        Show room and published exhibits
+        Show section and published entries
       </label>
-      <button className="pill glass">Save room</button>
+      <button className="pill glass">Save section</button>
     </form>
   )
 }
@@ -419,7 +419,7 @@ export default function Admin() {
   const [data, set] = useState<Backend | null>(),
     [msg, say] = useState(''),
     [busy, wait] = useState(false)
-  const [tab, switchTab] = useState('Exhibits'),
+  const [tab, switchTab] = useState('Entries'),
     [edit, change] = useState<Entry>(),
     [query, search] = useState(''),
     [filter, by] = useState(''),
@@ -526,7 +526,7 @@ export default function Admin() {
         </button>
       </header>
       <nav>
-        {['Exhibits', 'Profile', 'Rooms', 'Media library', 'Inbox', 'Analytics'].map((t) => (
+        {['Entries', 'Profile', 'Sections', 'Media library', 'Inbox', 'Analytics'].map((t) => (
           <button
             key={t}
             aria-current={tab === t}
@@ -540,8 +540,8 @@ export default function Admin() {
           </button>
         ))}
       </nav>
-      <h2>{edit ? (edit.id ? 'Edit exhibit' : 'New exhibit') : tab}</h2>
-      {tab === 'Exhibits' ? (
+      <h2>{edit ? (edit.id ? 'Edit entry' : 'New entry') : tab}</h2>
+      {tab === 'Entries' ? (
         edit ? (
           <ExhibitForm
             entry={edit}
@@ -556,13 +556,13 @@ export default function Admin() {
           <>
             <div className="toolbar">
               <input
-                placeholder="Search exhibits"
-                aria-label="Search exhibits"
+                placeholder="Search entries"
+                aria-label="Search entries"
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
-              <select aria-label="Room filter" value={filter} onChange={(e) => by(e.target.value)}>
-                <option value="">All rooms</option>
+              <select aria-label="Section filter" value={filter} onChange={(e) => by(e.target.value)}>
+                <option value="">All sections</option>
                 {data.rooms.map((r) => (
                   <option key={r.slug} value={r.slug}>
                     {r.name}
@@ -589,7 +589,7 @@ export default function Admin() {
                 }
               >
                 <Plus size={17} />
-                New exhibit
+                New entry
               </button>
             </div>
             {filtered.map((e) => (
@@ -614,12 +614,12 @@ export default function Admin() {
                 </button>
               </div>
             ))}
-            {!filtered.length && <p>No exhibits match these filters.</p>}
+            {!filtered.length && <p>No entries match these filters.</p>}
           </>
         )
       ) : null}
       {tab === 'Profile' && <Person data={data} save={save} />}
-      {tab === 'Rooms' && data.rooms.map((r) => <RoomSettings key={r.slug} r={r} save={save} />)}
+      {tab === 'Sections' && data.rooms.map((r) => <RoomSettings key={r.slug} r={r} save={save} />)}
       {tab === 'Media library' && (
         <>
           <label

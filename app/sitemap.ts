@@ -11,7 +11,6 @@ export default async function sitemap() {
     '/',
     '/profile',
     '/privacy',
-    '/universe',
     ...data.rooms.flatMap((r) => ['/' + r.slug, '/profile/' + r.slug]),
     ...data.entries.filter((e) => e.kind !== 'FAQ').map(address),
   ].map((path) => ({ url: origin + path }))

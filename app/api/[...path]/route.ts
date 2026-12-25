@@ -206,7 +206,6 @@ export async function POST(req: NextRequest) {
       if (
         readProfile().analytics &&
         (e.subject === '' ||
-          e.subject === 'universe' ||
           conn
             .prepare(
               'SELECT 1 FROM rooms WHERE visible=1 AND slug=? UNION SELECT 1 FROM public_entries WHERE slug=?'
@@ -238,6 +237,7 @@ export async function POST(req: NextRequest) {
         for (const [id, mime] of [
           [p.cv, 'application/pdf'],
           [p.photo, 'image/webp'],
+          [p.aboutPhoto, 'image/webp'],
         ])
           if (id && !conn.prepare('SELECT 1 FROM media WHERE id=? AND mime=?').get(id, mime))
             return fail('Select an existing file with the correct format.')
@@ -249,7 +249,8 @@ export async function POST(req: NextRequest) {
         else if (b.type === 'message') conn.prepare('DELETE FROM enquiries WHERE id=?').run(b.id)
         else if (b.type === 'file') {
           const p = readProfile()
-          if ([p.cv, p.photo].includes(b.id)) return fail('Detach this file from your profile first.')
+          if ([p.cv, p.photo, p.aboutPhoto].includes(b.id))
+            return fail('Detach this file from your profile first.')
           conn.prepare('DELETE FROM media WHERE id=?').run(b.id)
         } else return fail()
         break
@@ -262,7 +263,7 @@ export async function POST(req: NextRequest) {
     if (err instanceof ZodError) return fail(err.issues[0].path.join(' ') + ' ' + err.issues[0].message)
     const s = String(err)
     if (s.includes('UNIQUE')) return fail('That URL is already in use. Choose another slug.')
-    if (s.includes('FOREIGN KEY')) return fail('File in use or missing. Check exhibit attachments.')
+    if (s.includes('FOREIGN KEY')) return fail('File in use or missing. Check entry attachments.')
     return fail(
       path === 'upload'
         ? 'Invalid media. Use a JPEG, PNG, WebP or PDF under 8 MB.'

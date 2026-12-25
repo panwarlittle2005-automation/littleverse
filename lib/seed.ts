@@ -9,9 +9,9 @@ export const profile: Profile = {
     'I study Business Management at Middlesex University London. I’m interested in how organisations decide which technology risks to take, who owns those decisions and how to tell whether controls work.',
   availability:
     'I’m interested in graduate roles in cybersecurity governance, risk and compliance (GRC), technology risk and IT audit. In the longer term, I want to specialise in AI governance.',
-  welcome:
-    'Welcome to LittleVerse. Explore the intersection of business, technology, risk and intelligence.',
-  photo: '',
+  welcome: 'Business student exploring cybersecurity, tech risk & AI governance.',
+  photo: 'outdoors.webp',
+  aboutPhoto: 'selfie.webp',
   cv: '',
   email: '',
   linkedin: '',
@@ -22,47 +22,47 @@ export const rooms: Hall[] = (
   [
     [
       'projects',
-      'Project Laboratory',
+      'Selected work',
       'Explore the Workspace CRM concept and try a customer enquiry from start to finish.',
       '#88dbff',
     ],
     [
       'innovation',
-      'AI & Automation Lab',
+      'AI & automation',
       'Follow an enquiry through an assisted workflow and decide where a human should step in.',
       '#a5a0ff',
     ],
     [
       'skills',
-      'Skills Universe',
+      'Skills',
       'Explore the connections between my studies, work and developing skills.',
       '#6ce4ed',
     ],
     [
       'contact',
-      'Executive Lounge',
+      'Get in touch',
       'Get in touch about graduate roles, placements or a conversation over coffee.',
       '#f2c397',
     ],
     [
       'journey',
-      'Career Gallery',
+      'Experience',
       'My path through business management, student representation and commercial research.',
       '#a3bfff',
     ],
     [
       'certifications',
-      'Credential Vault',
+      'Certifications',
       'My learning roadmap. Dates are targets for planned qualifications.',
       '#ada6ff',
     ],
     [
       'grc',
-      'GRC Intelligence Centre',
+      'Governance, risk & compliance',
       'How I’m learning to connect security decisions with business risk.',
       '#78e9cc',
     ],
-    ['about', 'Identity Gallery', 'The person behind LittleVerse.', '#9bccff'],
+    ['about', 'About me', 'My studies, interests and career plans.', '#9bccff'],
   ] as [Room, string, string, string][]
 ).map(([slug, name, intro, accent]) => ({ slug, name, intro, accent, visible: true }))
 const entries: Entry[] = []
