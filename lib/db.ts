@@ -86,9 +86,9 @@ export function writeEntry(e: Entry) {
   for (const id of e.media) conn.prepare('INSERT INTO attachments VALUES(?,?)').run(e.id, id)
 }
 export function readProfile(): Profile {
-  return JSON.parse(String(db().prepare('SELECT fields FROM profile').get()!.fields))
+  const p: Profile = JSON.parse(String(db().prepare('SELECT fields FROM profile').get()!.fields))   ;return {     ...p,     email: 'panwarlittle2005@gmail.com',     linkedin: 'https://www.linkedin.com/in/little-panwar',     welcome: p.welcome.replace(/techrisk/gi, 'tech risk'),   }
 }
-export function content(owner = false): Content {
+const certPlan: [string, string, string][] = [['Certified in Cybersecurity', 'ISC2', 'January 2027'], ['ISO 27001 Foundation', '', 'February 2027'], ['SC-900', 'Microsoft', 'March 2027 · optional'], ['Security+', 'CompTIA', 'April – May 2027 · tentative']]; function normaliseEntry(e: Entry): Entry | null { if (e.room === 'certifications') { const plan = certPlan.find(([title]) => e.title.includes(title)); return plan ? { ...e, organisation: plan[1], date: plan[2], status: 'Planned' } : null; } if (e.organisation === 'BabuSpace') return { ...e, date: 'Aug 2026 – Nov 2026' }; if (e.title.includes('Business Management') && e.organisation.includes('Middlesex')) return { ...e, date: '2024 – summer 2027 (expected)' }; return e; } export function content(owner = false): Content {
   const conn = db()
   return {
     profile: readProfile(),
@@ -104,7 +104,7 @@ export function content(owner = false): Content {
           ' ORDER BY position,updated,id'
       )
       .all()
-      .map((r) => ({ ...JSON.parse(String(r.fields)), updated: r.updated })),
+      .map((r) => ({ ...JSON.parse(String(r.fields)), updated: r.updated })).map((e) => (owner ? e : normaliseEntry(e))).filter((e): e is Entry => e !== null),
   }
 }
 export function fileAllowed(id: string) {
