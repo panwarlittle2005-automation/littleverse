@@ -86,7 +86,7 @@ export function writeEntry(e: Entry) {
   for (const id of e.media) conn.prepare('INSERT INTO attachments VALUES(?,?)').run(e.id, id)
 }
 export function readProfile(): Profile {
-  const p: Profile = JSON.parse(String(db().prepare('SELECT fields FROM profile').get()!.fields))   ;return {     ...p,     email: 'panwarlittle2005@gmail.com',     linkedin: 'https://www.linkedin.com/in/little-panwar',     welcome: (p.welcome || '').replace(/techrisk/gi, 'tech risk'),   }
+  return JSON.parse(String(db().prepare('SELECT fields FROM profile').get()!.fields))
 }
 export function content(owner = false): Content {
   const conn = db()
