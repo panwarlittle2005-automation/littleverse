@@ -13,8 +13,8 @@ export const profile: Profile = {
   photo: 'outdoors.webp',
   aboutPhoto: 'selfie.webp',
   cv: '',
-  email: '',
-  linkedin: '',
+  email: 'panwarlittle2005@gmail.com',
+  linkedin: 'https://www.linkedin.com/in/little-panwar',
   github: '',
   analytics: true,
 }
@@ -168,7 +168,7 @@ add(
   'I explored commission structures, revenue models and international payment options for a short-term rental startup.',
   {
     organisation: 'BabuSpace',
-    date: 'Approximately three months',
+    date: 'Aug 2026 – Nov 2026',
     body: 'I looked at the UK and African markets and how different payment services might support the business. The work connected pricing and business planning with operational constraints.',
   }
 )
@@ -200,12 +200,12 @@ add(
   ['ISO 27001 Foundation', '', 'February 2027', 'Information security management systems'],
   ['SC-900', 'Microsoft', 'March 2027 · optional', 'Security, compliance and identity fundamentals'],
   ['Security+', 'CompTIA', 'April – May 2027 · tentative', 'Security fundamentals and operations'],
-  ['Business Analysis Foundation', 'BCS', 'Future option', 'Requirements and business processes'],
-  ['ISO 42001 qualification', '', 'Future option', 'AI management systems'],
-  ['CISA', 'ISACA', 'After relevant experience', 'Information systems auditing'],
-  ['CRISC', 'ISACA', 'After relevant experience', 'Risk and information systems controls'],
-  ['CISM', 'ISACA', 'After relevant experience', 'Information security management'],
-  ['AIGP', 'IAPP', 'Future option', 'AI governance'],
+
+
+
+
+
+
 ].forEach(([title, organisation, date, tags]) =>
   add('certifications', 'Certification', title, tags + '.', {
     organisation,
