@@ -6,7 +6,7 @@ import { roomKeys, type Content, type Entry, type Profile } from './model'
 let instance: DatabaseSync
 export function db() {
   if (instance) return instance
-  const root = resolve(process.env.LITTLEVERSE_DATA || 'data')
+  const root = resolve(process.env.LITTLEVERSE_DATA || (process.env.VERCEL ? '/tmp/littleverse-data' : 'data'))
   mkdirSync(root, { recursive: true, mode: 0o700 })
   instance = new DatabaseSync(resolve(root, 'littleverse.db'))
   instance.exec('PRAGMA busy_timeout=4000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;')
